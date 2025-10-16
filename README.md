@@ -1,433 +1,212 @@
-# Docker Office Hours - E-Commerce Product Catalog
+# E-Commerce Product Catalog
 
-## Purpose
-This hands-on training is designed to reinforce Docker concepts learned in previous sessions by building a real-world multi-container application. We will implement a complete e-commerce product catalog system using Docker, Docker Compose, and best practices.
+A multi-container Docker application for managing product catalogs with React frontend, Flask backend, PostgreSQL database, and Redis caching.
 
-## Learning Outcomes
+## Features
 
-At the end of this hands-on training, you will be able to:
+- 🛍️ Full CRUD operations for product management
+- ⚡ Redis caching with automatic invalidation
+- 🎨 Modern responsive UI with React
+- 🔒 Secure architecture with environment variables
+- 🐳 Production-ready Docker setup
+- 📊 Real-time cache indicators
 
-- Design and implement multi-container applications
-- Use Docker Compose to orchestrate multiple services
-- Implement container networking and service communication
-- Configure persistent data storage with volumes
-- Manage environment variables and application configuration
-- Build production-ready Docker images
-- Implement caching strategies with Redis
-- Debug and troubleshoot containerized applications
-- Apply Docker best practices and security principles
+## Technology Stack
 
-## Project Overview
-
-### What We're Building
-
-A **Product Catalog System** with the following features:
-- View all products
-- View single product details
-- Add new products
-- Update existing products
-- Delete products
-- Redis caching for improved performance
-
-### Technology Stack
-
-- **Frontend**: React (simple UI for product management)
-- **Backend**: Flask (RESTful API)
-- **Database**: PostgreSQL (persistent data storage)
-- **Cache**: Redis (performance optimization)
+- **Frontend**: React 18
+- **Backend**: Flask (Python 3.11)
+- **Database**: PostgreSQL 15
+- **Cache**: Redis 7
 - **Orchestration**: Docker Compose
 
 ## Architecture
 
 ```
-                       AWS EC2-INSTANCE
-┌─────────────────────────────────────────────────────────────┐
-│                        Docker Bridge Network                │
-│                                                             │
-│  ┌──────────────┐      ┌──────────────┐                     │
-│  │   Frontend   │      │   Backend    │                     │
-│  │   (React)    │◄────►│   (Flask)    │                     │
-│  │   Port 3000  │      │   Port 5000  │                     │
-│  └──────────────┘      └───────┬──────┘                     │
-│                                 │                           │
-│                        ┌────────┴────────┐                  │
-│                        │                 │                  │
-│                 ┌──────▼──────┐   ┌─────▼──────┐            │
-│                 │  PostgreSQL │   │   Redis    │            │
-│                 │  (Database) │   │  (Cache)   │            │
-│                 │  Port 5432  │   │  Port 6379 │            │
-│                 └─────────────┘   └────────────┘            │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Service Details
-
-1. **Frontend Service**
-   - Technology: React
-   - Purpose: User interface for product management
-   - Exposed Port: 3000
-   - Dependencies: Backend API
-
-2. **Backend Service**
-   - Technology: Flask (Python)
-   - Purpose: RESTful API for CRUD operations
-   - Exposed Port: 5000
-   - Dependencies: PostgreSQL, Redis
-   - Features:
-     - Product CRUD operations
-     - Redis caching for GET requests
-     - Database connection pooling
-     - Error handling
-
-3. **PostgreSQL Service**
-   - Purpose: Persistent data storage
-   - Internal Port: 5432 (not exposed to host)
-   - Features:
-     - Data persistence with volumes
-     - Initial data seeding
-     - Connection from backend only
-
-4. **Redis Service**
-   - Purpose: Caching layer
-   - Internal Port: 6379 (not exposed to host)
-   - Features:
-     - Cache product listings
-     - TTL (Time To Live) configuration
-     - Cache invalidation on updates
-
-## API Endpoints
-
-| Method | Endpoint | Description | Cache |
-|--------|----------|-------------|-------|
-| GET | /api/products | Get all products | Yes |
-| GET | /api/products/:id | Get single product | Yes |
-| POST | /api/products | Create new product | Invalidates cache |
-| PUT | /api/products/:id | Update product | Invalidates cache |
-| DELETE | /api/products/:id | Delete product | Invalidates cache |
-| GET | /api/health | Health check | No |
-
-## Project Structure
-
-```
-docker_office_hours_new/
-├── README.md                           # This file
-├── docker-compose.yml                  # Multi-container orchestration
-├── .env.example                        # Environment variables template
-├── .gitignore                          # Git ignore file
-│
-├── backend/
-│   ├── Dockerfile                      # Backend image definition
-│   ├── requirements.txt                # Python dependencies
-│   ├── app/
-│   │   ├── __init__.py                # Flask app initialization
-│   │   ├── main.py                    # Application entry point
-│   │   ├── models.py                  # Database models
-│   │   ├── routes.py                  # API routes
-│   │   └── cache.py                   # Redis cache utilities
-│
-├── frontend/
-│   ├── Dockerfile                      # Frontend image definition
-│   ├── package.json                    # Node.js dependencies
-│   ├── public/
-│   │   └── index.html                 # HTML template
-│   └── src/
-│       ├── App.js                     # Main React component
-│       ├── index.js                   # React entry point
-│       ├── App.css                    # Styling
-│       └── components/
-│           ├── ProductList.js         # Product listing component
-│           └── ProductForm.js         # Add/Edit product form
-│
-└── database/
-    └── init.sql                        # Database initialization script
+┌─────────────────────────────────────────────────────┐
+│              Docker Bridge Network                  │
+│                                                     │
+│  ┌──────────┐      ┌──────────┐                    │
+│  │ Frontend │◄────►│ Backend  │                    │
+│  │  :3000   │      │  :5000   │                    │
+│  └──────────┘      └────┬─────┘                    │
+│                          │                          │
+│                  ┌───────┴────────┐                 │
+│                  │                │                 │
+│           ┌──────▼──────┐  ┌─────▼──────┐          │
+│           │ PostgreSQL  │  │   Redis    │          │
+│           │   :5432     │  │   :6379    │          │
+│           │  (internal) │  │ (internal) │          │
+│           └─────────────┘  └────────────┘          │
+└─────────────────────────────────────────────────────┘
 ```
 
 ## Quick Start
 
 ### Prerequisites
 
-- Docker installed
-- Docker Compose installed
-- Git (optional)
+- Docker & Docker Compose installed
+- Ports 3000 and 5000 available
 
-### Step 1: Clone or Navigate to Project
-
-```bash
-cd docker_office_hours_new
-```
-
-### Step 2: Create Environment File
+### 1. Setup Environment
 
 ```bash
-# Copy the example environment file
+# Copy environment template
 cp .env.example .env
 
-# Edit .env and update HOST_IP
-# For localhost: HOST_IP=localhost
-# For EC2: HOST_IP=<your-ec2-public-ip>
+# Edit .env with your values (or use defaults)
+# DB_NAME=ecommerce
+# DB_USER=postgres
+# DB_PASSWORD=your_secure_password
+# HOST_IP=localhost
 ```
 
-Example `.env` file content:
-```bash
-DB_NAME=ecommerce
-DB_USER=postgres
-DB_PASSWORD=postgres
-HOST_IP=localhost
-```
-
-### Step 3: Build and Start Services
+### 2. Build and Run
 
 ```bash
-# Build all images
-docker-compose build
-
-# Start all services in detached mode
+# Build and start all services
 docker-compose up -d
 
 # View logs
 docker-compose logs -f
 ```
 
-### Step 4: Access the Application
+### 3. Access Application
 
-- **Frontend**: http://localhost:3000 (or http://<EC2-IP>:3000)
-- **Backend API**: http://localhost:5000/api (or http://<EC2-IP>:5000/api)
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:5000/api
 - **Health Check**: http://localhost:5000/api/health
 
-### Step 5: Test the Application
+## API Endpoints
 
-**Test Backend API:**
-```bash
-# Health check
-curl http://localhost:5000/api/health
+| Method | Endpoint              | Description           | Cache         |
+|--------|-----------------------|-----------------------|---------------|
+| GET    | /api/health           | Health check          | No            |
+| GET    | /api/products         | Get all products      | Yes (5 min)   |
+| GET    | /api/products/:id     | Get single product    | Yes (5 min)   |
+| POST   | /api/products         | Create product        | Invalidates   |
+| PUT    | /api/products/:id     | Update product        | Invalidates   |
+| DELETE | /api/products/:id     | Delete product        | Invalidates   |
 
-# Get all products (first time - from database)
-curl http://localhost:5000/api/products
+## Project Structure
 
-# Get all products (second time - from cache)
-curl http://localhost:5000/api/products
+```
+.
+├── docker-compose.yml          # Container orchestration
+├── .env.example                # Environment template
+├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── app/
+│       ├── __init__.py
+│       ├── main.py
+│       ├── models.py
+│       ├── routes.py
+│       └── cache.py
+├── frontend/
+│   ├── Dockerfile
+│   ├── package.json
+│   └── src/
+│       ├── App.js
+│       ├── App.css
+│       └── components/
+│           ├── ProductList.js
+│           └── ProductForm.js
+└── database/
+    └── init.sql                # DB initialization + sample data
 ```
 
-**Test Frontend:**
-- Open browser to http://localhost:3000
-- Add, edit, and delete products
-- Observe the cache indicator showing whether data comes from cache or database
-
-## Detailed Setup Instructions
-
-### For Local Development
-
-1. **Create Environment File:**
-```bash
-cat > .env << 'EOF'
-DB_NAME=ecommerce
-DB_USER=postgres
-DB_PASSWORD=postgres
-HOST_IP=localhost
-EOF
-```
-
-2. **Build and Run:**
-```bash
-docker-compose up --build
-```
-
-### For AWS EC2 Deployment
-
-#### 1. Launch EC2 Instance
-
-- AMI: Amazon Linux 2023
-- Instance Type: t2.medium (minimum)
-- Security Group Rules:
-
-| Type        | Protocol | Port Range | Source      | Description |
-|-------------|----------|------------|-------------|-------------|
-| SSH         | TCP      | 22         | 0.0.0.0/0   | SSH access  |
-| Custom TCP  | TCP      | 3000       | 0.0.0.0/0   | Frontend    |
-| Custom TCP  | TCP      | 5000       | 0.0.0.0/0   | Backend API |
-
-#### 2. Connect to Instance
-
-```bash
-ssh -i your-key.pem ec2-user@<your-ec2-public-ip>
-```
-
-#### 3. Install Docker and Docker Compose
-
-```bash
-# Update package manager
-sudo dnf update -y
-
-# Install Docker
-sudo dnf install docker -y
-
-# Start Docker service
-sudo systemctl start docker
-sudo systemctl enable docker
-
-# Add ec2-user to docker group
-sudo usermod -a -G docker ec2-user
-newgrp docker
-
-# Verify Docker installation
-docker --version
-
-# Install Docker Compose
-sudo curl -SL https://github.com/docker/compose/releases/download/v2.24.0/docker-compose-linux-x86_64 -o /usr/local/bin/docker-compose
-sudo chmod +x /usr/local/bin/docker-compose
-
-# Verify Docker Compose
-docker-compose --version
-```
-
-#### 4. Deploy Application
-
-```bash
-# Create project directory
-mkdir -p ~/ecommerce-docker
-cd ~/ecommerce-docker
-
-# Upload your project files or clone from git
-# (Upload via scp or use git clone)
-
-# Create .env file with EC2 public IP
-cat > .env << 'EOF'
-DB_NAME=ecommerce
-DB_USER=postgres
-DB_PASSWORD=postgres
-HOST_IP=<YOUR-EC2-PUBLIC-IP>
-EOF
-
-# Build and start services
-docker-compose build
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-```
-
-## Docker Compose Commands
+## Docker Commands
 
 ### Basic Operations
 
 ```bash
-# Start all services
+# Start services
 docker-compose up -d
 
-# Stop all services
+# Stop services
 docker-compose stop
 
-# Restart all services
+# Restart services
 docker-compose restart
 
-# Stop and remove containers
-docker-compose down
-
-# Stop and remove containers + volumes
-docker-compose down -v
-
-# Stop and remove containers + volumes + images
-docker-compose down -v --rmi all
-```
-
-### Viewing Logs
-
-```bash
-# View all logs
-docker-compose logs
-
-# Follow logs (real-time)
+# View logs
 docker-compose logs -f
 
-# View logs for specific service
-docker-compose logs backend
-docker-compose logs -f frontend
+# Check status
+docker-compose ps
+
+# Rebuild after code changes
+docker-compose build
+docker-compose up -d --force-recreate
+
+# Stop and remove everything
+docker-compose down
+
+# Remove including volumes (data loss!)
+docker-compose down -v
 ```
 
 ### Service Management
 
 ```bash
-# Rebuild specific service
-docker-compose build backend
-docker-compose up -d backend
-
 # Restart specific service
 docker-compose restart backend
 
-# View service status
-docker-compose ps
+# Rebuild specific service
+docker-compose build frontend
+docker-compose up -d frontend
 
-# Execute command in service
-docker-compose exec backend python -c "print('Hello')"
+# Execute commands in containers
 docker-compose exec postgres psql -U postgres -d ecommerce
+docker-compose exec redis redis-cli KEYS "*"
+docker-compose exec backend python -c "print('Hello')"
 ```
 
-## Testing and Debugging
+## Testing
 
-### API Testing with cURL
+### API Testing
 
-**1. Health Check:**
 ```bash
+# Health check
 curl http://localhost:5000/api/health
-```
 
-**2. Get All Products:**
-```bash
+# Get all products
 curl http://localhost:5000/api/products
-```
 
-**3. Get Single Product:**
-```bash
+# Get single product
 curl http://localhost:5000/api/products/1
-```
 
-**4. Create Product:**
-```bash
+# Create product
 curl -X POST http://localhost:5000/api/products \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Test Product",
-    "description": "This is a test product",
-    "price": 99.99,
-    "stock": 10
-  }'
-```
+  -d '{"name":"New Product","description":"Test","price":99.99,"stock":10}'
 
-**5. Update Product:**
-```bash
+# Update product
 curl -X PUT http://localhost:5000/api/products/1 \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Updated Laptop",
-    "description": "Updated description",
-    "price": 1399.99,
-    "stock": 12
-  }'
+  -d '{"name":"Updated Product","description":"New desc","price":149.99,"stock":5}'
+
+# Delete product
+curl -X DELETE http://localhost:5000/api/products/1
 ```
 
-**6. Delete Product:**
-```bash
-curl -X DELETE http://localhost:5000/api/products/11
-```
-
-### Cache Testing
+### Cache Verification
 
 ```bash
-# First request - from database
+# First request (from database)
 curl http://localhost:5000/api/products | grep source
 # Output: "source": "database"
 
-# Second request - from cache (faster!)
+# Second request (from cache - faster!)
 curl http://localhost:5000/api/products | grep source
 # Output: "source": "cache"
 
-# Create new product (invalidates cache)
+# Create/Update/Delete invalidates cache
 curl -X POST http://localhost:5000/api/products \
   -H "Content-Type: application/json" \
-  -d '{"name":"New Item","description":"Test","price":25.00,"stock":5}'
+  -d '{"name":"Test","description":"Test","price":50,"stock":5}'
 
-# Next request - from database again
+# Next request fetches from database again
 curl http://localhost:5000/api/products | grep source
 # Output: "source": "database"
 ```
@@ -439,153 +218,110 @@ curl http://localhost:5000/api/products | grep source
 docker-compose exec postgres psql -U postgres -d ecommerce
 
 # Run SQL query
-docker-compose exec postgres psql -U postgres -d ecommerce -c "SELECT * FROM products LIMIT 5;"
+docker-compose exec postgres psql -U postgres -d ecommerce \
+  -c "SELECT * FROM products LIMIT 5;"
 
 # Check table structure
 docker-compose exec postgres psql -U postgres -d ecommerce -c "\d products"
 
 # Count products
-docker-compose exec postgres psql -U postgres -d ecommerce -c "SELECT COUNT(*) FROM products;"
+docker-compose exec postgres psql -U postgres -d ecommerce \
+  -c "SELECT COUNT(*) FROM products;"
 ```
 
 ### Redis Operations
 
 ```bash
-# Check Redis connection
+# Check connection
 docker-compose exec redis redis-cli ping
-# Output: PONG
 
-# View all cached keys
+# View cached keys
 docker-compose exec redis redis-cli KEYS "*"
 
-# Check TTL of cached data
+# Check TTL
 docker-compose exec redis redis-cli TTL "products:all"
 
-# Clear all cache
+# Clear cache
 docker-compose exec redis redis-cli FLUSHALL
 ```
 
-### Common Issues and Solutions
+## Troubleshooting
 
-#### Issue 1: Port Already in Use
+### Port Already in Use
 
-**Symptoms:**
-```
-Error: Bind for 0.0.0.0:5000 failed: port is already allocated
-```
-
-**Solution:**
 ```bash
-# Find process using the port
-sudo lsof -i :5000
+# Find process using port
+lsof -i :5000  # or :3000
 
-# Kill the process (replace PID)
+# Kill process
 kill -9 <PID>
 
 # Or change port in docker-compose.yml
 ```
 
-#### Issue 2: Backend Can't Connect to Database
+### Backend Can't Connect to Database
 
-**Symptoms:**
-```
-Error: Connection refused
-```
-
-**Solution:**
 ```bash
 # Check if postgres is healthy
 docker-compose ps postgres
 
-# Check postgres logs
+# View postgres logs
 docker-compose logs postgres
 
-# Verify database is ready
+# Test connection
 docker-compose exec postgres pg_isready -U postgres
-
-# Check network connectivity
-docker-compose exec backend ping postgres
 ```
 
-#### Issue 3: Frontend Can't Reach Backend
+### Frontend Can't Reach Backend
 
-**Symptoms:**
-```
-Failed to fetch
-```
-
-**Solution:**
 ```bash
-# Check HOST_IP in .env file
+# Check HOST_IP in .env
 cat .env
 
 # Rebuild frontend with correct HOST_IP
 docker-compose build frontend
 docker-compose up -d frontend
 
-# Test backend from host
+# Test backend
 curl http://localhost:5000/api/health
 ```
 
-#### Issue 4: Changes Not Reflected
+### Changes Not Reflected
 
-**Solution:**
 ```bash
-# Rebuild and recreate containers
+# Rebuild and force recreate
 docker-compose build
 docker-compose up -d --force-recreate
 ```
 
-## Understanding the Caching Strategy
+### View Logs for Errors
 
-### How Redis Caching Works
-
-**1. TTL (Time To Live): 5 minutes**
-- Cached data automatically expires after 5 minutes (300 seconds)
-- First request fetches from PostgreSQL and stores in Redis
-- Subsequent requests within 5 minutes are served from Redis (much faster!)
-- After 5 minutes, cache expires and next request fetches fresh data
-- Example: If you fetch products at 2:00 PM, Redis serves it instantly until 2:05 PM
-
-**2. Cache Invalidation on Write Operations**
-- When you CREATE, UPDATE, or DELETE a product, the cache is immediately cleared
-- This ensures users always see the most up-to-date data after changes
-- Without invalidation, users might see old data for up to 5 minutes
-- Example: Add new product → cache cleared → next GET request fetches fresh data
-
-**3. Separate Cache Keys**
-- `products:all` - stores the complete list of all products
-- `product:1`, `product:2`, etc. - stores individual product details
-- Separate keys allow independent caching and invalidation
-
-## Production Best Practices
-
-### 1. Security
-
-**Use Strong Passwords:**
 ```bash
-# Generate strong password
-openssl rand -base64 32
+# All services
+docker-compose logs
 
-# Update .env
-DB_PASSWORD=<generated-strong-password>
+# Specific service
+docker-compose logs backend
+docker-compose logs -f frontend  # Follow mode
 ```
 
-**Don't Commit Secrets:**
-- Never commit `.env` file to git
-- Use `.env.example` as a template
-- Use secrets management in production (AWS Secrets Manager, HashiCorp Vault)
+## Production Deployment
 
-**Run as Non-Root User:**
-Add to Dockerfiles:
-```dockerfile
-RUN adduser -D appuser
-USER appuser
-```
+### Security Checklist
 
-### 2. Resource Limits
+- [ ] Use strong passwords in `.env`
+- [ ] Never commit `.env` to git
+- [ ] Use secrets management (AWS Secrets Manager, etc.)
+- [ ] Run containers as non-root users
+- [ ] Enable HTTPS with reverse proxy (NGINX)
+- [ ] Set resource limits
+- [ ] Configure proper logging
+- [ ] Scan images for vulnerabilities
+
+### Resource Limits
 
 Add to `docker-compose.yml`:
+
 ```yaml
 services:
   backend:
@@ -594,129 +330,114 @@ services:
         limits:
           cpus: '0.5'
           memory: 512M
-        reservations:
-          cpus: '0.25'
-          memory: 256M
 ```
 
-### 3. Logging Configuration
+### Database Backup
 
-```yaml
-services:
-  backend:
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-```
-
-### 4. Health Checks
-
-Already configured in `docker-compose.yml` for all services!
-
-### 5. Backup Strategy
-
-**Backup Database:**
 ```bash
 # Create backup
-docker-compose exec postgres pg_dump -U postgres ecommerce > backup_$(date +%Y%m%d).sql
+docker-compose exec postgres pg_dump -U postgres ecommerce > backup.sql
 
 # Restore backup
-cat backup_20241016.sql | docker-compose exec -T postgres psql -U postgres ecommerce
+cat backup.sql | docker-compose exec -T postgres psql -U postgres ecommerce
 ```
 
-**Backup Docker Volume:**
+### AWS EC2 Deployment
+
+**Security Group Rules:**
+- Port 22 (SSH)
+- Port 3000 (Frontend)
+- Port 5000 (Backend API)
+
+**Install Docker:**
 ```bash
-docker run --rm \
-  -v ecommerce_postgres_data:/data \
-  -v $(pwd):/backup \
-  alpine tar czf /backup/postgres-backup.tar.gz /data
+sudo dnf update -y
+sudo dnf install docker -y
+sudo systemctl start docker
+sudo systemctl enable docker
+sudo usermod -a -G docker ec2-user
 ```
 
-### 6. Monitoring
-
-Consider adding monitoring stack:
-- Prometheus for metrics
-- Grafana for visualization
-- ELK stack for log aggregation
-
-### 7. SSL/TLS
-
-For production, use NGINX reverse proxy with SSL:
-```yaml
-services:
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf
-      - ./ssl:/etc/nginx/ssl
+**Install Docker Compose:**
+```bash
+sudo curl -SL https://github.com/docker/compose/releases/download/v2.24.0/docker-compose-linux-x86_64 \
+  -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
 ```
 
-## Next Steps and Learning Resources
+**Deploy:**
+```bash
+# Upload project files
+# Update .env with EC2 public IP
+# Run docker-compose up -d
+```
 
-### Practice Exercises
+## Caching Strategy
 
-1. **Add user authentication to the API**
-2. **Implement image upload for products**
-3. **Add pagination to product listing**
-4. **Implement search functionality**
-5. **Add shopping cart feature**
-6. **Create order management system**
+### How It Works
 
-### Advanced Topics to Explore
+1. **TTL (5 minutes)**: Cached data expires automatically after 300 seconds
+2. **Cache Invalidation**: Write operations (POST/PUT/DELETE) clear the cache
+3. **Separate Keys**: 
+   - `products:all` - all products list
+   - `product:1`, `product:2` - individual products
 
-- Docker Swarm for orchestration
-- Kubernetes basics
-- CI/CD with GitHub Actions
-- Container security scanning
-- Multi-stage builds optimization
-- Service mesh (Istio, Linkerd)
+### Benefits
 
-### Useful Resources
-
-- **Docker Documentation**: https://docs.docker.com
-- **Docker Compose Reference**: https://docs.docker.com/compose/compose-file/
-- **Best Practices**: https://docs.docker.com/develop/dev-best-practices/
-- **Security**: https://docs.docker.com/engine/security/
-- **Kubernetes**: https://kubernetes.io/docs/tutorials/
-
-## Troubleshooting Quick Reference
-
-| Issue | Command | Solution |
-|-------|---------|----------|
-| Container won't start | `docker-compose logs <service>` | Check logs for errors |
-| Port already in use | `sudo lsof -i :<port>` | Kill process or change port |
-| Database connection error | `docker-compose exec postgres pg_isready` | Ensure DB is healthy |
-| Cache not working | `docker-compose exec redis redis-cli ping` | Verify Redis is running |
-| Changes not reflected | `docker-compose build && docker-compose up -d` | Rebuild and recreate |
-| Out of disk space | `docker system df` | Check space, prune if needed |
-| Network issues | `docker-compose exec <service> ping <other>` | Test connectivity |
+- ⚡ Faster response times (Redis vs PostgreSQL)
+- 📉 Reduced database load
+- 🚀 Better scalability
+- 📊 Real-time source indicator in UI
 
 ## Cleanup
 
-When you're done with the project:
-
 ```bash
-# Stop and remove containers
+# Remove containers
 docker-compose down
 
-# Remove containers and volumes
+# Remove containers + volumes
 docker-compose down -v
 
-# Remove everything including images
+# Remove everything (containers + volumes + images)
 docker-compose down -v --rmi all
 
-# Clean up Docker system
+# Full Docker cleanup
 docker system prune -a --volumes
 ```
 
+## Quick Reference
+
+| Task | Command |
+|------|---------|
+| Start | `docker-compose up -d` |
+| Stop | `docker-compose stop` |
+| Logs | `docker-compose logs -f` |
+| Status | `docker-compose ps` |
+| Rebuild | `docker-compose build` |
+| Restart | `docker-compose restart` |
+| Clean | `docker-compose down -v` |
+
+## Sample Data
+
+The application comes with 10 pre-loaded products:
+- Laptop ($1299.99)
+- Wireless Mouse ($29.99)
+- USB-C Hub ($49.99)
+- Mechanical Keyboard ($89.99)
+- Monitor 27" ($399.99)
+- Webcam HD ($79.99)
+- Laptop Stand ($39.99)
+- Headphones ($199.99)
+- External SSD ($129.99)
+- Phone Stand ($19.99)
+
 ## Contributing
 
-Feel free to fork this project and add your own features!
+1. Fork the repository
+2. Create your feature branch
+3. Commit your changes
+4. Push to the branch
+5. Create a Pull Request
 
 ## License
 
@@ -724,17 +445,6 @@ This project is for educational purposes.
 
 ---
 
-**Happy Dockerizing! 🐳**
+**Built with 🐳 Docker | Made with ❤️ for learning**
 
-## Support
-
-If you encounter any issues or have questions, please:
-1. Check the troubleshooting section
-2. Review the Docker logs
-3. Consult the official Docker documentation
-4. Ask your instructor or peers
-
----
-
-**Project completed as part of Docker Office Hours Training**
 
